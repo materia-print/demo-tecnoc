@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tecno C · Celulares, consolas y accesorios</title>
+<meta name="description" content="iPhone y Android sellados y usados, consolas, parlantes y accesorios. Consultá por WhatsApp.">
+<meta name="theme-color" content="#0a2a66">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --navy:#0a2a66; --azul:#1158c7; --cielo:#4fb3f0; --naranja:#f7941d; --naranja2:#ffb347;
+  --bg:#f2f6fc; --card:#fff; --ink:#0f1c33; --muted:#5b6a82; --line:#dbe4f0; --wa:#1fa855;
+  --f-display:"Baloo 2",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-body)}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.05}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px var(--f-body);border:0;border-radius:12px;padding:12px 18px;cursor:pointer;text-decoration:none}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.nar{background:var(--naranja);color:#1d1300}
+.btn.blanco{background:#fff;color:var(--navy)}
+.btn:focus-visible,.chip:focus-visible,.prod:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
+/* barra superior */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.top .wrap{display:flex;align-items:center;gap:10px;height:62px}
+.top img{width:44px;height:44px;border-radius:50%;background:#fff}
+.top .marca{font:800 24px var(--f-display);letter-spacing:.01em}
+.top .marca b{color:var(--naranja);font-size:1.5em;line-height:0;display:inline-block;transform:translateY(.06em);margin-left:-2px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.top .btn{margin-left:auto;padding:9px 14px;font-size:14px}
+/* portada: cielo + ola naranja como el logo */
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(160deg,#0f3f9e 0%,var(--azul) 40%,var(--cielo) 100%)}
+.hero .wrap{position:relative;z-index:1;padding-top:28px;padding-bottom:70px;display:grid;gap:18px;grid-template-columns:1fr}
+.hero h1{font-size:clamp(34px,8vw,56px);text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.hero h1 b{color:var(--naranja2)}
+.hero p{margin:0;font-size:17px;max-width:38ch;opacity:.95}
+.hero .acc{display:flex;gap:10px;flex-wrap:wrap}
+.hero .logo-grande{display:none}
+.ola{position:absolute;left:0;right:0;bottom:-1px;height:70px}
+@media (min-width:820px){ .hero .wrap{grid-template-columns:1.3fr 1fr;align-items:center;padding-bottom:90px}
+  .hero .logo-grande{display:block;width:min(300px,100%);justify-self:center;filter:drop-shadow(0 12px 24px rgba(0,0,0,.3))} }
+/* buscador y categorías */
+.filtros{position:sticky;top:62px;z-index:10;background:var(--bg);padding:12px 0 8px}
+.buscar{width:100%;font:inherit;padding:12px 14px 12px 42px;border:1.5px solid var(--line);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%235b6a82' stroke-width='2'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 14px 50% no-repeat}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font:600 14px var(--f-body);padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip span{opacity:.6;margin-left:4px}
+/* productos */
+.titulo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 10px}
+.titulo h2{font-size:28px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:980px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.prod{position:relative;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 2px 0 var(--line),0 6px 16px rgba(10,42,102,.06);display:flex;flex-direction:column;cursor:pointer;border:0;padding:0;text-align:left;font:inherit;color:inherit}
+.prod .foto{aspect-ratio:1;background:#e9eef6;position:relative}
+.prod .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.est{position:absolute;left:8px;top:8px;font:700 11px var(--f-body);text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-radius:99px;background:#fff;color:var(--navy)}
+.est.Sellado{background:var(--navy);color:#fff} .est.Usado{background:#fff;color:var(--navy)} .est.Nuevo{background:var(--cielo);color:#062046}
+.tag{position:absolute;left:0;right:0;bottom:0;font:700 12px var(--f-body);padding:5px 8px;background:linear-gradient(90deg,var(--naranja),var(--naranja2));color:#1d1300;text-align:center}
+.prod .info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.prod h3{font:700 15px/1.25 var(--f-body)}
+.prod .res{font-size:13px;color:var(--muted)}
+.prod .precio{margin-top:auto;padding-top:6px;font:800 22px var(--f-display);color:var(--azul)}
+.prod .precio.consultar{font-size:18px;color:var(--naranja)}
+.vacio{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 0}
+/* encargues y pagos */
+.bloque{margin-top:28px;border-radius:20px;padding:22px 18px;display:grid;gap:14px}
+.bloque h2{font-size:28px}
+.enc{background:linear-gradient(135deg,var(--naranja),var(--naranja2));color:#1d1300}
+.enc ul,.pag ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.enc li{background:rgba(255,255,255,.75);border-radius:99px;padding:7px 12px;font-weight:600;font-size:14px}
+.pag{background:#fff;border:1.5px solid var(--line)}
+.pag h2{color:var(--navy)}
+.pag li{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;flex:1 1 240px}
+.pag li i{font-style:normal;font-size:20px}
+footer{margin-top:34px;background:var(--navy);color:#cfe0ff;padding:26px 0 calc(90px + env(safe-area-inset-bottom));text-align:center;font-size:14px}
+footer img{width:72px;height:72px;border-radius:50%;background:#fff}
+footer a{color:var(--naranja2)}
+/* botón flotante */
+.flota{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:60px;height:60px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.flota svg{width:32px;height:32px}
+/* detalle */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,15,35,.6);display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.modal{align-items:center}.hoja{border-radius:20px}}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#e9eef6}
+.gal img{flex:0 0 100%;width:100%;aspect-ratio:1;object-fit:cover;scroll-snap-align:center}
+.det{padding:16px;display:grid;gap:10px}
+.det h2{font-size:28px;color:var(--navy)}
+.det .precio{font:800 30px var(--f-display);color:var(--azul)}
+.det .precio.consultar{color:var(--naranja)}
+.det ul{margin:0;padding-left:18px;color:var(--muted)}
+.cerrar{position:sticky;top:10px;float:right;margin:10px 10px -50px 0;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.puntos{display:flex;justify-content:center;gap:6px;padding-top:8px}
+.puntos i{width:7px;height:7px;border-radius:50%;background:var(--line)} .puntos i.on{background:var(--azul)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="img/logo.png" alt="">
+  <div class="marca">tecno<b>C</b></div>
+  <a class="btn wa" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+</div></header>
+
+<section class="hero">
+  <div class="wrap">
+    <div style="display:grid;gap:14px">
+      <h1>Celulares, consolas<br>y <b>accesorios</b></h1>
+      <p>iPhone y Android sellados y usados, PlayStation, parlantes y más. Tomamos tu usado en parte de pago.</p>
+      <div class="acc"><a class="btn nar" href="#productos">Ver productos</a><a class="btn blanco" id="waHero" target="_blank" rel="noopener">Consultar por WhatsApp</a></div>
+    </div>
+    <img class="logo-grande" src="img/logo.png" alt="Tecno C · Venta de celulares y accesorios">
+  </div>
+  <svg class="ola" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 C 360 70 720 0 1080 26 C 1260 38 1360 30 1440 22 L1440 70 L0 70Z" fill="#f7941d"/>
+    <path d="M0 48 C 380 80 760 18 1100 44 C 1270 56 1370 50 1440 44 L1440 70 L0 70Z" fill="#f2f6fc"/>
+  </svg>
+</section>
+
+<main class="wrap" id="productos">
+  <div class="filtros">
+    <input class="buscar" id="q" type="search" placeholder="Buscar: iPhone, PS5, cargador…" aria-label="Buscar productos">
+    <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
+  </div>
+  <div class="titulo"><h2 id="tit">Productos</h2><span class="res" id="cuenta" style="color:var(--muted);font-size:14px"></span></div>
+  <div class="grid" id="grid"></div>
+
+  <section class="bloque enc">
+    <h2>¿No está lo que buscás?</h2>
+    <p style="margin:0;font-weight:500">Tomamos pedidos por encargue:</p>
+    <ul id="encargues"></ul>
+    <div><a class="btn wa" id="waEnc" target="_blank" rel="noopener">Pedir por WhatsApp</a></div>
+  </section>
+
+  <section class="bloque pag">
+    <h2>Formas de pago</h2>
+    <ul id="pagos"></ul>
+    <p style="margin:0;color:var(--muted);font-size:14px">Tu consulta no molesta 😉</p>
+  </section>
+</main>
+
+<footer>
+  <img src="img/logo.png" alt="">
+  <p style="margin:10px 0 4px;font:800 22px var(--f-display);color:#fff">tecno<span style="color:var(--naranja);font-size:1.5em;line-height:0;display:inline-block;transform:translateY(.06em)">C</span></p>
+  <p style="margin:0 0 12px">Venta de celulares y accesorios</p>
+  <p style="margin:0;opacity:.8">Desarrollado por <a href="https://materia-print.com.ar" target="_blank" rel="noopener">materia-print</a></p>
+</footer>
+
+<a class="flota" id="waFlota" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+  <svg viewBox="0 0 32 32" fill="#fff"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-3.9-.5-5.6-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1 2.1 3.2 5.1 4.5c1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5s.3-1.3.2-1.5-.3-.2-.6-.3z"/></svg>
+</a>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="dNom">
+  <div class="hoja">
+    <button class="cerrar" id="cerrar" type="button" aria-label="Cerrar">✕</button>
+    <div class="gal" id="gal"></div>
+    <div class="puntos" id="puntos"></div>
+    <div class="det">
+      <span id="dTag" style="justify-self:start;font:700 12px var(--f-body);padding:5px 10px;border-radius:99px;background:var(--naranja);color:#1d1300"></span>
+      <h2 id="dNom"></h2>
+      <div id="dRes" style="color:var(--muted)"></div>
+      <div class="precio" id="dPrecio"></div>
+      <p id="dDet" style="margin:0"></p>
+      <a class="btn wa" id="dWa" target="_blank" rel="noopener" style="width:100%">Consultar por WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S=Store.load(), C=S.config;
+let cat="Todos", q="";
+
+const wa=msg=>Store.waLink(C.whatsapp,msg);
+["waTop","waHero","waFlota"].forEach(id=>$(id).href=wa("Hola! Quería hacer una consulta 😊"));
+$("waEnc").href=wa("Hola! Quería encargar: ");
+$("encargues").innerHTML=C.encargues.map(e=>`<li>${esc(e)}</li>`).join("");
+$("pagos").innerHTML=C.pagos.map(p=>`<li><i>${esc(p.icono||"✅")}</i>${esc(p.texto)}</li>`).join("");
+
+const visibles=()=>S.productos.filter(p=>p.visible!==false);
+function pintarChips(){
+  const v=visibles(), cats=["Todos",...S.categorias.filter(c=>v.some(p=>p.cat===c))];
+  $("chips").innerHTML=cats.map(c=>`<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}<span>${c==="Todos"?v.length:v.filter(p=>p.cat===c).length}</span></button>`).join("");
+}
+function pintar(){
+  const n=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const lista=visibles().filter(p=>(cat==="Todos"||p.cat===cat)&&(!q||n([p.nombre,p.cat,p.color,p.detalle,p.estado].join(" ")).includes(n(q))))
+    .sort((a,b)=>(b.destacado?1:0)-(a.destacado?1:0));
+  $("tit").textContent=cat==="Todos"?"Productos":cat;
+  $("cuenta").textContent=lista.length+(lista.length===1?" producto":" productos");
+  $("grid").innerHTML=lista.length?lista.map(p=>`
+    <button class="prod" type="button" data-id="${esc(p.id)}">
+      <div class="foto">${p.fotos&&p.fotos[0]?`<img src="${esc(p.fotos[0])}" alt="" loading="lazy">`:""}
+        <span class="est ${esc(p.estado)}">${esc(p.estado)}</span>${p.etiqueta?`<span class="tag">${esc(p.etiqueta)}</span>`:""}</div>
+      <div class="info"><h3>${esc(p.nombre)}</h3><div class="res">${esc([p.color,p.bateria?`Batería ${p.bateria}%`:""].filter(Boolean).join(" · "))}</div>
+        <div class="precio ${p.precio==null||p.precio===""?"consultar":""}">${esc(Store.fmtPrecio(p))}</div></div>
+    </button>`).join(""):`<p class="vacio">No encontramos eso ahora, pero lo podemos conseguir.<br><a class="btn wa" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(wa("Hola! Estoy buscando: "+q))}">Preguntar por WhatsApp</a></p>`;
+}
+$("chips").onclick=e=>{ const b=e.target.closest(".chip"); if(!b) return; cat=b.dataset.cat; pintarChips(); pintar(); };
+$("q").oninput=e=>{ q=e.target.value.trim(); pintar(); };
+
+/* detalle del producto */
+function abrir(id){
+  const p=S.productos.find(x=>x.id===id); if(!p) return;
+  const fotos=(p.fotos||[]).filter(Boolean);
+  $("gal").innerHTML=fotos.map(f=>`<img src="${esc(f)}" alt="">`).join("");
+  $("puntos").innerHTML=fotos.length>1?fotos.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join(""):"";
+  $("dTag").textContent=p.etiqueta||""; $("dTag").hidden=!p.etiqueta;
+  $("dNom").textContent=p.nombre; $("dRes").textContent=Store.resumen(p);
+  $("dPrecio").textContent=Store.fmtPrecio(p); $("dPrecio").className="precio"+(p.precio==null||p.precio===""?" consultar":"");
+  $("dDet").textContent=p.detalle||"";
+  $("dWa").href=wa(`Hola! Me interesa: ${p.nombre}${p.color?" "+p.color:""}${p.precio!=null&&p.precio!==""?" ("+Store.fmtPrecio(p)+")":""}. ¿Sigue disponible?`);
+  $("modal").hidden=false; document.body.style.overflow="hidden"; $("cerrar").focus();
+}
+function cerrar(){ $("modal").hidden=true; document.body.style.overflow=""; }
+$("grid").onclick=e=>{ const b=e.target.closest(".prod"); if(b) abrir(b.dataset.id); };
+$("cerrar").onclick=cerrar;
+$("modal").onclick=e=>{ if(e.target.id==="modal") cerrar(); };
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("modal").hidden) cerrar(); });
+$("gal").addEventListener("scroll",()=>{ const g=$("gal"), i=Math.round(g.scrollLeft/g.clientWidth); [...$("puntos").children].forEach((d,k)=>d.classList.toggle("on",k===i)); },{passive:true});
+
+pintarChips(); pintar();
+</script>
+</body>
+</html>
