@@ -64,12 +64,28 @@ textarea{min-height:80px;resize:vertical}
 <header class="top"><div class="wrap"><img src="img/logo.png" alt=""><h1>Panel</h1><a href="index.html" target="_blank" rel="noopener">Ver catálogo ↗</a></div></header>
 
 <div class="wrap">
-  <section class="card pin" id="pinBox">
+  <section class="card pin" id="loginBox" hidden>
     <h2>Ingresar</h2>
-    <p class="nota">Demo: el PIN es <b>1234</b></p>
-    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
-    <button class="btn" id="entrar" type="button">Entrar</button>
+    <form id="loginForm" style="display:grid;gap:10px;text-align:left" autocomplete="on">
+      <label>Usuario<input id="l_usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Contraseña<input id="l_clave" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit" id="l_btn">Entrar</button>
+    </form>
+    <p class="nota" id="l_msg"></p>
   </section>
+
+  <section class="card pin" id="claveBox" hidden>
+    <h2 id="claveTit">Elegí tu contraseña</h2>
+    <p class="nota" id="claveNota">Es tu primera vez: cambiá la contraseña temporal por una tuya.</p>
+    <form id="claveForm" style="display:grid;gap:10px;text-align:left">
+      <label>Nueva contraseña<input id="k1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Repetila<input id="k2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn" type="submit">Guardar contraseña</button>
+      <button class="btn gris" type="button" id="claveCancelar" hidden>Cancelar</button>
+    </form>
+  </section>
+
+  <p class="nota" id="cargando" style="text-align:center;margin-top:30px">Cargando…</p>
 
   <div id="panel" hidden>
     <div class="tabs" role="tablist">
@@ -123,27 +139,61 @@ textarea{min-height:80px;resize:vertical}
         <button class="btn" id="guardarCfg" type="button">Guardar cambios</button>
       </div>
       <div class="card">
-        <h2>Demo</h2>
-        <p class="nota">Vuelve a cargar los productos de ejemplo y borra lo que hayas cambiado.</p>
-        <button class="btn rojo" id="reset" type="button">Restablecer demo</button>
+        <h2>Tu cuenta</h2>
+        <p class="nota" id="cuentaTxt"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn gris" id="btnClave" type="button">🔑 Cambiar contraseña</button>
+          <button class="btn rojo" id="btnSalir" type="button">Cerrar sesión</button>
+        </div>
       </div>
     </section>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
 <script src="store.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){ $("toast").textContent=t; $("toast").hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>$("toast").hidden=true,2400); }
-let S=Store.load(), editId=null, fotos=[];
-function guardar(){ if(!Store.save(S)){ toast("No entra: probá con menos fotos o más chicas."); return false; } return true; }
+let S=null, editId=null, fotos=[], yo=null, ocupado=false;
+const msgError=e=>{ const m=String(e&&e.message||e);
+  if(/Invalid login/i.test(m)) return "Usuario o contraseña incorrectos.";
+  if(/fetch|network/i.test(m)) return "Sin conexión. Probá de nuevo.";
+  if(/row-level|permission/i.test(m)) return "Este usuario no puede modificar este catálogo.";
+  if(/same.*password|different from the old/i.test(m)) return "La contraseña nueva tiene que ser distinta de la anterior.";
+  return "No se pudo guardar: "+m; };
+function pantalla(cual){ ["loginBox","claveBox","panel","cargando"].forEach(id=>$(id).hidden=id!==cual); }
+async function trabajar(fn,boton){ if(ocupado) return; ocupado=true; if(boton) boton.disabled=true;
+  try{ return await fn(); } catch(e){ console.error(e); toast(msgError(e)); } finally{ ocupado=false; if(boton) boton.disabled=false; } }
 
-/* PIN (en la versión real: usuario y contraseña) */
-function entrar(){ if($("pin").value==="1234"){ sessionStorage.setItem("tc_ok","1"); $("pinBox").hidden=true; $("panel").hidden=false; pintar(); } else { toast("PIN incorrecto"); $("pin").value=""; } }
-$("entrar").onclick=entrar; $("pin").onkeydown=e=>{ if(e.key==="Enter") entrar(); };
-try{ if(sessionStorage.getItem("tc_ok")){ $("pinBox").hidden=true; $("panel").hidden=false; } }catch(e){}
+/* ---------- ingreso ---------- */
+async function iniciar(){
+  pantalla("cargando");
+  try{ S=await Store.cargar(); }catch(e){ $("cargando").textContent="No se pudo conectar. Revisá internet y recargá."; return; }
+  yo=await Store.usuario();
+  if(!yo){ pantalla("loginBox"); $("l_usuario").focus(); return; }
+  if(!Store.esDuenio(yo)){ await Store.salir(); pantalla("loginBox"); $("l_msg").textContent="Ese usuario no es el dueño de este catálogo."; return; }
+  S=await Store.cargar();   // ya conectado: trae también los productos ocultos
+  if(yo.user_metadata&&yo.user_metadata.pass_temporal){ pedirClave(true); return; }
+  $("cuentaTxt").textContent="Conectado como "+(yo.email||"").split("@")[0];
+  pantalla("panel"); pintar();
+}
+$("loginForm").onsubmit=e=>{ e.preventDefault(); $("l_msg").textContent="";
+  trabajar(async()=>{ try{ await Store.entrar($("l_usuario").value,$("l_clave").value); $("l_clave").value=""; await iniciar(); }
+    catch(err){ $("l_msg").textContent=msgError(err); } },$("l_btn")); };
+function pedirClave(obligatoria){
+  $("claveTit").textContent=obligatoria?"Elegí tu contraseña":"Cambiar contraseña";
+  $("claveNota").hidden=!obligatoria; $("claveCancelar").hidden=obligatoria; $("k1").value=$("k2").value="";
+  pantalla("claveBox"); $("k1").focus();
+}
+$("claveForm").onsubmit=e=>{ e.preventDefault();
+  if($("k1").value!==$("k2").value){ toast("Las dos contraseñas no coinciden"); return; }
+  trabajar(async()=>{ await Store.cambiarClave($("k1").value); toast("Contraseña guardada ✔"); await iniciar(); }); };
+$("claveCancelar").onclick=()=>{ pantalla("panel"); };
+$("btnClave").onclick=()=>pedirClave(false);
+$("btnSalir").onclick=()=>trabajar(async()=>{ await Store.salir(); location.reload(); });
 
 document.querySelector(".tabs").onclick=e=>{ const t=e.target.closest(".tab"); if(!t) return;
   document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
@@ -174,34 +224,48 @@ function abrirForm(p){
   $("f_color").value=p?.color||""; $("f_etiqueta").value=p?.etiqueta||""; $("f_detalle").value=p?.detalle||""; $("f_destacado").checked=!!p?.destacado;
   pintarFotos(); $("form").hidden=false; $("nuevo").hidden=true; $("form").scrollIntoView({behavior:"smooth"}); $("f_nombre").focus();
 }
-function cerrarForm(){ $("form").hidden=true; $("nuevo").hidden=false; editId=null; }
-function pintarFotos(){ $("f_fotos").innerHTML=fotos.map((f,i)=>`<div><img src="${esc(f)}" alt=""><button type="button" data-i="${i}" aria-label="Quitar foto">×</button></div>`).join(""); }
+function cerrarForm(guardado){
+  if(!guardado) fotosNuevas.forEach(Store.borrarFoto);   // canceló: las fotos que subió recién se borran
+  fotosNuevas=[]; $("form").hidden=true; $("nuevo").hidden=false; editId=null; }
+function pintarFotos(){ $("f_fotos").innerHTML=fotos.map((f,i)=>`<div><img src="${esc(f)}" alt=""><button type="button" data-i="${i}" aria-label="Quitar foto">×</button></div>`).join("")
+  +(subiendo?`<div style="width:80px;height:80px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted)">Subiendo…</div>`:""); }
 $("f_fotos").onclick=e=>{ const b=e.target.closest("button[data-i]"); if(b){ fotos.splice(+b.dataset.i,1); pintarFotos(); } };
 /* las fotos del celular se achican antes de guardarlas (así entran muchas) */
 function achicar(file){ return new Promise((ok,mal)=>{ const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{
   const s=Math.min(1,700/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",.78)); }; im.onerror=mal; im.src=r.result; }; r.onerror=mal; r.readAsDataURL(file); }); }
-$("f_file").onchange=async e=>{ for(const f of e.target.files){ try{ fotos.push(await achicar(f)); }catch(err){ toast("No se pudo leer una foto"); } } e.target.value=""; pintarFotos(); };
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height); c.toBlob(b=>b?ok(b):mal(new Error("foto")),"image/jpeg",.8); }; im.onerror=mal; im.src=r.result; }; r.onerror=mal; r.readAsDataURL(file); }); }
+let subiendo=0, fotosNuevas=[];
+$("f_file").onchange=async e=>{ const files=[...e.target.files]; e.target.value="";
+  for(const f of files){ subiendo++; pintarFotos();
+    try{ const url=await Store.subirFoto(await achicar(f)); fotos.push(url); fotosNuevas.push(url); }
+    catch(err){ console.error(err); toast("No se pudo subir una foto. Probá de nuevo."); }
+    subiendo--; pintarFotos(); } };
 $("nuevo").onclick=()=>abrirForm(null);
-$("cancelar").onclick=cerrarForm;
+$("cancelar").onclick=()=>cerrarForm(false);
 $("form").onsubmit=e=>{ e.preventDefault();
   const num=v=>v===""?null:Number(v);
   const datos={nombre:$("f_nombre").value.trim(),cat:$("f_cat").value,estado:$("f_estado").value,precio:num($("f_precio").value),moneda:$("f_moneda").value,
     bateria:num($("f_bateria").value),color:$("f_color").value.trim(),etiqueta:$("f_etiqueta").value.trim(),detalle:$("f_detalle").value.trim(),fotos:[...fotos],destacado:$("f_destacado").checked};
   if(!datos.nombre){ toast("Poné un nombre"); return; }
-  const antes=JSON.stringify(S);
-  if(editId){ Object.assign(S.productos.find(p=>p.id===editId),datos); } else S.productos.unshift({id:Store.uid(),visible:true,...datos});
-  if(!guardar()){ S=JSON.parse(antes); return; }
-  cerrarForm(); pintar(); toast("Guardado ✔ Ya se ve en el catálogo");
+  if(subiendo){ toast("Esperá a que terminen de subir las fotos"); return; }
+  const boton=e.submitter||$("form").querySelector("button[type=submit]");
+  trabajar(async()=>{
+    const previo=editId?S.productos.find(p=>p.id===editId):null;
+    const fila=await Store.guardarProducto(editId?{id:editId,...datos}:{visible:true,...datos});
+    if(previo){ (previo.fotos||[]).filter(f=>!datos.fotos.includes(f)).forEach(Store.borrarFoto); Object.assign(previo,fila); }
+    else S.productos.unshift(fila);
+    cerrarForm(true); pintar(); toast("Guardado ✔ Ya se ve en el catálogo");
+  },boton);
 };
 
 /* acciones de la lista */
 $("lista").onclick=async e=>{ const b=e.target.closest("button[data-a]"); if(!b) return; const p=S.productos.find(x=>x.id===b.dataset.id); if(!p) return;
   const a=b.dataset.a;
   if(a==="editar") abrirForm(p);
-  if(a==="visible"){ p.visible=p.visible===false; guardar(); pintar(); toast(p.visible?"Visible en el catálogo":"Oculto del catálogo"); }
+  if(a==="visible") trabajar(async()=>{ const fila=await Store.guardarProducto({id:p.id,visible:p.visible===false}); Object.assign(p,fila); pintar();
+    toast(p.visible?"Visible en el catálogo":"Oculto del catálogo"); },b);
   if(a==="estado"){ const t=Store.textoEstado(p); try{ await navigator.clipboard.writeText(t); toast("Copiado. Pegalo en tu estado 📲"); }catch(err){ prompt("Copiá el texto:",t); } }
-  if(a==="borrar"){ if(b.dataset.arm){ S.productos=S.productos.filter(x=>x.id!==p.id); guardar(); pintar(); toast("Borrado"); }
+  if(a==="borrar"){ if(b.dataset.arm){ trabajar(async()=>{ await Store.borrarProducto(p); S.productos=S.productos.filter(x=>x.id!==p.id); pintar(); toast("Borrado"); },b); }
     else { b.dataset.arm=1; b.textContent="¿Seguro? Tocá de nuevo"; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent="Borrar"; } },3000); } }
 };
 
@@ -227,11 +291,9 @@ $("c_pagos").addEventListener("click",e=>{
 $("addPago").onclick=()=>{ pagosEd.push({icono:"✅",texto:""}); emojiAbierto=-1; pintarPagos(); $("c_pagos").querySelector(`[data-txt="${pagosEd.length-1}"]`).focus(); };
 $("guardarCfg").onclick=()=>{ S.config.whatsapp=$("c_wa").value.trim();
   S.config.pagos=pagosEd.map(p=>({icono:p.icono||Store.iconoSugerido(p.texto),texto:p.texto.trim()})).filter(p=>p.texto); S.config.encargues=lineas($("c_enc").value);
-  const cats=lineas($("c_cats").value); if(cats.length) S.categorias=cats; guardar(); pintar(); toast("Configuración guardada ✔"); };
-$("reset").onclick=e=>{ const b=e.target; if(b.dataset.arm){ S=Store.reset(); pintar(); toast("Demo restablecida"); delete b.dataset.arm; b.textContent="Restablecer demo"; }
-  else { b.dataset.arm=1; b.textContent="¿Seguro? Tocá de nuevo"; setTimeout(()=>{ delete b.dataset.arm; b.textContent="Restablecer demo"; },3000); } };
-
-if(!$("panel").hidden) pintar();
+  const cats=lineas($("c_cats").value); if(cats.length) S.categorias=cats;
+  trabajar(async()=>{ await Store.guardarConfig(S); pintar(); toast("Configuración guardada ✔"); },$("guardarCfg")); };
+iniciar();
 </script>
 </body>
 </html>

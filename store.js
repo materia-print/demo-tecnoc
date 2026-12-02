@@ -1,48 +1,81 @@
-/* Capa de datos de la demo de Tecno C.
-   En la demo todo se guarda en este navegador (localStorage): el catálogo y el panel comparten
-   los productos en el mismo dispositivo. En la versión real estas funciones pasan a leer y
-   escribir en una base de datos (Supabase) y el resto de la página no cambia. */
+/* Capa de datos de Tecno C: lee y escribe en Supabase (esquema "catalogo").
+   La página (index.html) y el panel (admin.html) usan solo estas funciones. */
 (function(){
-const KEY="tecnoc_demo_v1";
-const uid=()=>Math.random().toString(36).slice(2,10);
+/* ===== CONFIGURACIÓN ===== */
+const SUPABASE_URL = "https://vxmijowqzvxiztrspdrz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mksDMdzuFJwAPeLM5Gyovw_g5knnWON";   // clave publishable (NUNCA la secret)
+const SLUG = "tecnoc";                       // qué negocio muestra esta página
+const DOMINIO_USUARIOS = "materia-print.com.ar";   // el usuario "tecnoc" entra como tecnoc@materia-print.com.ar
+/* ========================= */
 
-function seed(){
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = sb.schema("catalogo");
+const BUCKET = "catalogo";
+const CATS_DEF = ["iPhone","Android","Consolas","Accesorios","Audio","Varios"];
+let negocio = null;
+
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iconoSugerido=t=>/naranja/i.test(t)?"🟠":/tarjeta|bancariz|cr[eé]dito|d[eé]bito/i.test(t)?"💳":/canje|usado/i.test(t)?"🔁":/usdt|cripto|bitcoin/i.test(t)?"🪙":/d[oó]lar/i.test(t)?"💵":/mercado ?pago|qr/i.test(t)?"📲":/peso|transf|efectivo/i.test(t)?"🏦":"✅";
+const err=(e)=>{ if(e) throw e; };
+
+/* --- lectura: el público recibe solo los visibles; el dueño conectado recibe todos los suyos --- */
+async function cargar(){
+  const {data:n,error:e1}=await db.from("negocios").select("id,slug,nombre,config,owner_id").eq("slug",SLUG).single(); err(e1);
+  negocio=n;
+  const {data:ps,error:e2}=await db.from("productos").select("*").eq("negocio_id",n.id)
+    .order("destacado",{ascending:false}).order("creado",{ascending:false}); err(e2);
+  const c=n.config||{};
   return {
-    config:{
-      nombre:"Tecno C", lema:"Venta de celulares y accesorios",
-      whatsapp:"5493543626280",            // ← cambiar por el WhatsApp del negocio
-      instagram:"", direccion:"",
-      pagos:[{icono:"🟠",texto:"Naranja X en Plan Z (6 cuotas)"},{icono:"💳",texto:"Tarjetas bancarizadas"},{icono:"🔁",texto:"Plan canje: tomamos tu usado"},
-             {icono:"🏦",texto:"Pesos en efectivo o transferencia"},{icono:"💵",texto:"Dólar físico (billetes de $50 y $100 en buen estado)"},{icono:"🪙",texto:"USDT"}],
-      encargues:["iPhone sellados y usados","Android sellados","MacBook","Tablets","PS3, PS4 y PS5","Joysticks","Parlantes JBL","Cargadores 20W y 40W originales"]
-    },
-    categorias:["iPhone","Android","Consolas","Accesorios","Audio","Varios"],
-    productos:[
-      {id:uid(),nombre:"iPhone 17 Pro 256 GB",cat:"iPhone",estado:"Usado",color:"Blue",bateria:93,precio:1070,moneda:"USD",etiqueta:"🔥 Imperdible",detalle:"Impecable, con caja.",fotos:["img/iphone17pro.jpg"],visible:true,destacado:true},
-      {id:uid(),nombre:"iPhone 16",cat:"iPhone",estado:"Sellado",color:"Rosa y negro",bateria:null,precio:null,moneda:"USD",etiqueta:"Tomando pedidos",detalle:"Sellados en caja. Consultá capacidad y colores disponibles.",fotos:["img/iphone16.jpg"],visible:true,destacado:true},
-      {id:uid(),nombre:"iPhone 14 128 GB",cat:"iPhone",estado:"Usado",color:"Azul oscuro",bateria:85,precio:null,moneda:"USD",etiqueta:"",detalle:"Batería al 85% o al 100% cambiada.",fotos:["img/iphone14.jpg"],visible:true,destacado:false},
-      {id:uid(),nombre:"PlayStation 5 Slim Digital",cat:"Consolas",estado:"Sellado",color:"",bateria:null,precio:null,moneda:"USD",etiqueta:"Últimas unidades",detalle:"La semana que viene sube el precio.",fotos:["img/ps5.jpg"],visible:true,destacado:true},
-      {id:uid(),nombre:"Grip de cámara Moca Arco para iPhone",cat:"Accesorios",estado:"Nuevo",color:"Blanco",bateria:null,precio:null,moneda:"ARS",etiqueta:"Últimas 2 unidades",detalle:"Empuñadura con disparador y luz. Ideal para regalar en las fiestas.",fotos:["img/moca-caja.jpg","img/moca-mano.jpg"],visible:true,destacado:false},
-      {id:uid(),nombre:"Cargador Apple 40W Dynamic (60W máx.)",cat:"Accesorios",estado:"Nuevo",color:"",bateria:null,precio:null,moneda:"ARS",etiqueta:"Original",detalle:"Cargador USB-C original. También cargadores de 20W.",fotos:["img/cargador-40w.jpg"],visible:true,destacado:false},
-      {id:uid(),nombre:"Kit de herramientas 9 piezas",cat:"Varios",estado:"Nuevo",color:"",bateria:null,precio:null,moneda:"ARS",etiqueta:"",detalle:"Martillo, pinza, destornilladores, cinta métrica, trincheta y cinta aisladora, en valija.",fotos:["img/kit-herramientas.jpg"],visible:true,destacado:false}
-    ]
+    config:{ nombre:n.nombre, whatsapp:c.whatsapp||"",
+      pagos:(c.pagos||[]).map(p=>typeof p==="string"?{icono:iconoSugerido(p),texto:p}:p),
+      encargues:c.encargues||[] },
+    categorias:(c.categorias&&c.categorias.length)?c.categorias:CATS_DEF,
+    productos:ps||[]
   };
 }
-/* ícono sugerido para una forma de pago según el texto (se usa si no eligieron uno) */
-const iconoSugerido=t=>/naranja/i.test(t)?"🟠":/tarjeta|bancariz|cr[eé]dito|d[eé]bito/i.test(t)?"💳":/canje|usado/i.test(t)?"🔁":/usdt|cripto|bitcoin/i.test(t)?"🪙":/d[oó]lar/i.test(t)?"💵":/mercado ?pago|qr/i.test(t)?"📲":/peso|transf|efectivo/i.test(t)?"🏦":"✅";
-function load(){
-  let s=null; try{ const v=localStorage.getItem(KEY); if(v) s=JSON.parse(v); }catch(e){}
-  if(!s){ s=seed(); save(s); }
-  s.config.pagos=(s.config.pagos||[]).map(p=>typeof p==="string"?{icono:iconoSugerido(p),texto:p}:p);   // formato viejo: solo texto
-  return s;
-}
-function save(s){ try{ localStorage.setItem(KEY,JSON.stringify(s)); return true; }catch(e){ return false; } }   // false = no entra (fotos muy pesadas)
-function reset(){ try{ localStorage.removeItem(KEY); }catch(e){} return load(); }
 
+/* --- escritura (solo funciona con el dueño conectado: lo controla la base) --- */
+const CAMPOS=["nombre","cat","estado","color","bateria","precio","moneda","etiqueta","detalle","fotos","visible","destacado"];
+async function guardarProducto(p){
+  const fila={}; CAMPOS.forEach(k=>{ if(k in p) fila[k]=p[k]; });
+  if(p.id){ const {data,error}=await db.from("productos").update(fila).eq("id",p.id).select().single(); err(error); return data; }
+  fila.negocio_id=negocio.id;
+  const {data,error}=await db.from("productos").insert(fila).select().single(); err(error); return data;
+}
+async function borrarProducto(p){
+  const {error}=await db.from("productos").delete().eq("id",p.id); err(error);
+  (p.fotos||[]).forEach(borrarFoto);
+}
+async function guardarConfig(S){
+  const config={ whatsapp:S.config.whatsapp, pagos:S.config.pagos, encargues:S.config.encargues, categorias:S.categorias };
+  const {error}=await db.from("negocios").update({config}).eq("id",negocio.id); err(error);
+}
+
+/* --- fotos: van a Storage, en la carpeta del negocio --- */
+async function subirFoto(blob){
+  const ruta=`${SLUG}/${Date.now()}-${uid()}.jpg`;
+  const {error}=await sb.storage.from(BUCKET).upload(ruta,blob,{contentType:"image/jpeg",upsert:false}); err(error);
+  return sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+}
+async function borrarFoto(url){   // las fotos de la carpeta img/ (las de ejemplo) no se tocan
+  const marca=`/storage/v1/object/public/${BUCKET}/`, i=String(url).indexOf(marca);
+  if(i<0) return; try{ await sb.storage.from(BUCKET).remove([decodeURIComponent(url.slice(i+marca.length))]); }catch(e){}
+}
+
+/* --- usuario del dueño --- */
+const emailDe=u=>{ u=String(u||"").trim().toLowerCase(); return u.includes("@")?u:`${u}@${DOMINIO_USUARIOS}`; };
+async function entrar(usuario,clave){ const {data,error}=await sb.auth.signInWithPassword({email:emailDe(usuario),password:clave}); err(error); return data.user; }
+async function salir(){ await sb.auth.signOut(); }
+async function usuario(){ const {data}=await sb.auth.getSession(); return data.session?data.session.user:null; }
+async function cambiarClave(nueva){ const {error}=await sb.auth.updateUser({password:nueva,data:{pass_temporal:false}}); err(error); }
+const esDuenio=u=>!!(u&&negocio&&negocio.owner_id===u.id);
+
+/* --- utilidades de presentación --- */
 const fmtPrecio=p=>p.precio==null||p.precio===""?"Consultar":(p.moneda==="USD"?"US$ ":"$ ")+Number(p.precio).toLocaleString("es-AR");
 function waLink(tel,msg){ let d=String(tel||"").replace(/\D/g,""); if(d.startsWith("0")) d=d.slice(1); if(!d.startsWith("54")) d="549"+d; return `https://wa.me/${d}?text=${encodeURIComponent(msg)}`; }
 const resumen=p=>[p.estado,p.color,p.bateria?`batería ${p.bateria}%`:""].filter(Boolean).join(" · ");
-/* texto listo para pegar en un estado de WhatsApp */
 const textoEstado=p=>`📱 ${p.nombre}${p.color?" "+p.color:""}${p.bateria?` · ${p.bateria}% batería`:""}${p.estado?` · ${p.estado}`:""}\n${p.precio!=null&&p.precio!==""?fmtPrecio(p)+" 🔥":"Consultá precio 📲"}${p.etiqueta?`\n${p.etiqueta}`:""}`;
-window.Store={KEY,uid,iconoSugerido,load,save,reset,fmtPrecio,waLink,resumen,textoEstado};
+
+window.Store={SLUG,uid,iconoSugerido,cargar,guardarProducto,borrarProducto,guardarConfig,subirFoto,borrarFoto,
+  entrar,salir,usuario,cambiarClave,esDuenio,fmtPrecio,waLink,resumen,textoEstado};
 })();

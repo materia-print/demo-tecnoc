@@ -172,18 +172,21 @@ footer a{color:var(--naranja2)}
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
 <script src="store.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S=Store.load(), C=S.config;
+let S={config:{whatsapp:"",pagos:[],encargues:[]},categorias:[],productos:[]}, C=S.config;
 let cat="Todos", q="";
 
 const wa=msg=>Store.waLink(C.whatsapp,msg);
-["waTop","waHero","waFlota"].forEach(id=>$(id).href=wa("Hola! Quería hacer una consulta 😊"));
-$("waEnc").href=wa("Hola! Quería encargar: ");
-$("encargues").innerHTML=C.encargues.map(e=>`<li>${esc(e)}</li>`).join("");
-$("pagos").innerHTML=C.pagos.map(p=>`<li><i>${esc(p.icono||"✅")}</i>${esc(p.texto)}</li>`).join("");
+function pintarDatos(){
+  ["waTop","waHero","waFlota"].forEach(id=>$(id).href=wa("Hola! Quería hacer una consulta 😊"));
+  $("waEnc").href=wa("Hola! Quería encargar: ");
+  $("encargues").innerHTML=C.encargues.map(e=>`<li>${esc(e)}</li>`).join("");
+  $("pagos").innerHTML=C.pagos.map(p=>`<li><i>${esc(p.icono||"✅")}</i>${esc(p.texto)}</li>`).join("");
+}
 
 const visibles=()=>S.productos.filter(p=>p.visible!==false);
 function pintarChips(){
@@ -227,7 +230,13 @@ $("modal").onclick=e=>{ if(e.target.id==="modal") cerrar(); };
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("modal").hidden) cerrar(); });
 $("gal").addEventListener("scroll",()=>{ const g=$("gal"), i=Math.round(g.scrollLeft/g.clientWidth); [...$("puntos").children].forEach((d,k)=>d.classList.toggle("on",k===i)); },{passive:true});
 
-pintarChips(); pintar();
+/* arranque: trae los productos de la base */
+$("grid").innerHTML=`<p class="vacio">Cargando productos…</p>`;
+(async()=>{
+  try{ S=await Store.cargar(); C=S.config; pintarDatos(); pintarChips(); pintar(); }
+  catch(e){ console.error(e); $("grid").innerHTML=`<p class="vacio">No pudimos cargar los productos. Revisá tu conexión y recargá la página.<br>
+    <a class="btn wa" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/5493543626280?text=Hola!%20Quer%C3%ADa%20hacer%20una%20consulta">Consultar por WhatsApp</a></p>`; }
+})();
 </script>
 </body>
 </html>
