@@ -48,7 +48,7 @@ textarea{min-height:80px;resize:vertical}
 .sw{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);font-size:14px}
 .sw input{width:20px;height:20px;accent-color:var(--azul)}
 .pin{max-width:320px;margin:60px auto;text-align:center}
-.pin input{font-size:28px;text-align:center;letter-spacing:.4em}
+.pin input{font-size:16px;text-align:left;letter-spacing:normal}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
 .nota{font-size:13px;color:var(--muted);margin:0}
 .pagos{display:grid;gap:6px;margin-top:6px}
@@ -174,7 +174,7 @@ async function iniciar(){
   try{ S=await Store.cargar(); }catch(e){ $("cargando").textContent="No se pudo conectar. Revisá internet y recargá."; return; }
   yo=await Store.usuario();
   if(!yo){ pantalla("loginBox"); $("l_usuario").focus(); return; }
-  if(!Store.esDuenio(yo)){ await Store.salir(); pantalla("loginBox"); $("l_msg").textContent="Ese usuario no es el dueño de este catálogo."; return; }
+  if(!(await Store.esDuenio(yo))){ await Store.salir(); pantalla("loginBox"); $("l_msg").textContent="Ese usuario no es el dueño de este catálogo."; return; }
   S=await Store.cargar();   // ya conectado: trae también los productos ocultos
   if(yo.user_metadata&&yo.user_metadata.pass_temporal){ pedirClave(true); return; }
   $("cuentaTxt").textContent="Conectado como "+(yo.email||"").split("@")[0];
