@@ -68,7 +68,9 @@ async function entrar(usuario,clave){ const {data,error}=await sb.auth.signInWit
 async function salir(){ await sb.auth.signOut(); }
 async function usuario(){ const {data}=await sb.auth.getSession(); return data.session?data.session.user:null; }
 async function cambiarClave(nueva){ const {error}=await sb.auth.updateUser({password:nueva,data:{pass_temporal:false}}); err(error); }
-const esDuenio=u=>!!(u&&negocio&&negocio.owner_id===u.id);
+async function esDuenio(u){   // dueño del negocio o administrador de Materia Print (lo decide la base)
+  if(!u) return false; if(negocio&&negocio.owner_id===u.id) return true;
+  const {data,error}=await db.rpc("puede_editar",{p_slug:SLUG}); return !error&&data===true; }
 
 /* --- utilidades de presentación --- */
 const fmtPrecio=p=>p.precio==null||p.precio===""?"Consultar":(p.moneda==="USD"?"US$ ":"$ ")+Number(p.precio).toLocaleString("es-AR");
